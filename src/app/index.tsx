@@ -1,12 +1,17 @@
 import { Link } from 'expo-router';
-import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import ItemCard from '@/components/ItemCard';
 import { useItems } from '@/context/ItemsContext';
 
 export default function Index() {
   const { items } = useItems();
+  const [search, setSearch] = useState('');
   const waiting = items.filter((item) => !item.claimed).length;
+  const filteredItems = items.filter((item) =>
+    item.title.toLowerCase().includes(search.trim().toLowerCase()),
+  );
 
   return (
     <View style={styles.screen}>
@@ -20,8 +25,15 @@ export default function Index() {
         </Pressable>
       </Link>
 
+      <TextInput
+        style={styles.search}
+        placeholder="Search items..."
+        value={search}
+        onChangeText={setSearch}
+      />
+
       <FlatList
-        data={items}
+        data={filteredItems}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <Link href={{ pathname: '/item/[id]', params: { id: item.id } }} asChild>
@@ -58,12 +70,21 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 14,
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   buttonText: {
     color: '#ffffff',
     fontWeight: '600',
     fontSize: 16,
+  },
+  search: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 16,
+    marginBottom: 12,
   },
   separator: {
     height: 10,
