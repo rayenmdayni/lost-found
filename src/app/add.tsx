@@ -1,8 +1,9 @@
+import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useItems } from '@/context/ItemsContext';
 
@@ -50,9 +51,26 @@ export default function AddScreen() {
     setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
   }
 
+  function savePhotoPermanently(uri: string): string {
+    if (Platform.OS === 'web') return uri;
+    try {
+      const photosDir = new Directory(Paths.document, 'photos');
+      if (!photosDir.exists) {
+        photosDir.create({ intermediates: true });
+      }
+      const ext = uri.split('.').pop()?.split('?')[0] || 'jpg';
+      const destination = new File(photosDir, `${Date.now()}.${ext}`);
+      new File(uri).copy(destination);
+      return destination.uri;
+    } catch {
+      return uri;
+    }
+  }
+
   function save() {
     if (!canSave) return;
-    addItem({ title: title.trim(), place: place.trim(), photoUri, ...coords });
+    const savedPhotoUri = photoUri ? savePhotoPermanently(photoUri) : undefined;
+    addItem({ title: title.trim(), place: place.trim(), photoUri: savedPhotoUri, ...coords });
     router.back();
   }
 
